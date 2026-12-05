@@ -39,6 +39,8 @@ import rclpy
 
 from rclpy.clock import Clock
 from rclpy.clock import ClockType
+from rclpy.executors import ExternalShutdownException
+from rclpy.experimental import EventsExecutor
 from ros2cli.node.direct import add_arguments as add_direct_node_arguments
 from ros2cli.node.direct import DirectNode
 from ros2topic.api import get_msg_class
@@ -262,10 +264,20 @@ def _rostopic_hz(node, topic, window_size=DEFAULT_WINDOW_SIZE, filter_expr=None,
         sensor_qos_matching_publishers(node, topic),
         raw=filter_expr is None)
 
-    while rclpy.ok():
-        rclpy.spin_once(node)
-        rt.print_hz(topic)
+    # The EventsExecutor dispatches subscription callbacks with far less per-message overhead
+    # than spin_once, which rebuilds the wait set for every message and caps the rate hz can
+    # observe at a few kHz.
+    timer = node.create_timer(0.1, functools.partial(rt.print_hz, topic))
+    executor = EventsExecutor(context=node.context)
+    executor.add_node(node)
+    try:
+        executor.spin()
+    except ExternalShutdownException:
+        pass
+    finally:
+        executor.shutdown()
 
+    node.destroy_timer(timer)
     node.destroy_node()
-    rclpy.shutdown()
+    rclpy.try_shutdown()
     return 0
