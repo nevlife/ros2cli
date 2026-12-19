@@ -13,6 +13,7 @@
 # limitations under the License.
 
 from argparse import ArgumentParser
+import copy
 from typing import Optional
 
 import rclpy
@@ -53,7 +54,8 @@ def qos_profile_from_short_keys(
 ) -> rclpy.qos.QoSProfile:
     """Construct a QoSProfile given the name of a preset, and optional overrides."""
     # Build a QoS profile based on user-supplied arguments
-    profile = rclpy.qos.QoSPresetProfiles.get_from_short_key(preset_profile)
+    # The presets are shared module-level profiles; configuring one in place changes it for all.
+    profile = copy.copy(rclpy.qos.QoSPresetProfiles.get_from_short_key(preset_profile))
     profile_configure_short_keys(
         profile, reliability, durability, depth, history, liveliness, liveliness_lease_duration_s)
     return profile
@@ -131,7 +133,7 @@ def choose_qos(node, topic_name: str, qos_args):
             liveliness=qos_args.qos_liveliness,
             liveliness_lease_duration_s=qos_args.qos_liveliness_lease_duration_seconds)
 
-    qos_profile = QoSPresetProfiles.get_from_short_key(qos_args.qos_profile)
+    qos_profile = copy.copy(QoSPresetProfiles.get_from_short_key(qos_args.qos_profile))
     reliability_reliable_endpoints_count = 0
     durability_transient_local_endpoints_count = 0
 
