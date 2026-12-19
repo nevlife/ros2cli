@@ -54,6 +54,7 @@ from ros2topic.api import get_topic_names
 from ros2topic.api import get_topic_names_and_types
 from ros2topic.api import positive_int
 from ros2topic.api import TopicNameCompleter
+from ros2topic.eval.message_filter import make_filter
 from ros2topic.verb import VerbExtension
 from ros2topic.verb.echo import clear_terminal
 
@@ -134,14 +135,7 @@ def main(args):
         raise RuntimeError('Cannot specify both --all/-a and topic names')
 
     topics = args.topic_name
-    if args.filter_expr:
-        def expr_eval(expr):
-            def eval_fn(m):
-                return eval(expr)
-            return eval_fn
-        filter_expr = expr_eval(args.filter_expr)
-    else:
-        filter_expr = None
+    filter_expr = make_filter(args.filter_expr) if args.filter_expr else None
 
     with DirectNode(args) as node:
         # Get all available topics at this moment
